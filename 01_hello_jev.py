@@ -1,0 +1,44 @@
+"""01 - One yes/no question. Jev returns a probability
+
+Needs TYPESAFE_API_KEY for managed Jev, or `ollama pull tev1` for local.
+"""
+
+import time
+
+from dotenv import load_dotenv
+from langchain_typesafe import Noul, TypeSafeClassifier
+
+load_dotenv()
+
+# Managed Jev
+# classifier = TypeSafeClassifier()
+
+classifier = TypeSafeClassifier(
+    base_url="http://localhost:11434", model="tev1:0.8b", api_key="ollama"
+)
+
+# The key ("urgent") is how you read the answer back.
+QUESTIONS = {
+    "urgent": Noul(instructions="Does this message need attention right now ?")
+}
+
+# STATE = "The deployment failed twice and customers are seeing 500s, Can someone look now?"
+
+STATE = "The deployment failed twice and customers good, production is not impacted, this can wait. Can someone look now?"
+
+start = time.perf_counter()
+response = classifier.invoke({"state": STATE, "questions": QUESTIONS})
+elapsed_ms = (time.perf_counter() - start) * 1000
+
+urgency = response.nouls["urgent"].noul
+
+print(f"model:    {response.model}")
+print(f"urgent:    {urgency:.3f} (probability the answer is yes)")
+print(f"latency:    {elapsed_ms:.0f} ms")
+print(f"latency:    {elapsed_ms:.0f} ms")
+
+# Plain code branches on the number. No parsing.
+if urgency >= 0.8:
+    print("- Pagin the on-call engineer")
+else:
+    print("- Open regular support ticket")
